@@ -1,0 +1,82 @@
+# HiSilicon counterpart to core.fragment, as core-sigmastar.fragment is for
+# SigmaStar: the OpenIPC cv6xx kernel and its config, no BR2_TARGET_UBOOT (the
+# OEM U-Boot stays in flash), and the images from board/hisilicon/post-image.sh.
+BR2_CCACHE=y
+BR2_CCACHE_USE_BASEDIR=y
+BR2_USE_CCACHE=1
+BR2_OPTIMIZE_S=y
+BR2_GLOBAL_PATCH_DIR="$(BR2_EXTERNAL_THINGINO_PATH)/package/all-patches"
+BR2_PER_PACKAGE_DIRECTORIES=y
+
+# The CI toolchain toolchain_cortex_a7_uclibc_gcc16, found by TOOLCHAIN_SOC_TAG
+# (cortex_a7) and SOC_TARGET_ARCH (arm). It is built against 4.9 kernel headers;
+# Makefile.targets appends those for this vendor. A prebuilt OpenIPC musl
+# toolchain is not used: there is no aarch64-hosted build of it for cv6xx.
+BR2_THINGINO_TOOLCHAIN_TYPE_EXTERNAL=y
+BR2_THINGINO_TOOLCHAIN_GCC_16=y
+BR2_THINGINO_TOOLCHAIN_LIBC_UCLIBC=y
+BR2_TOOLCHAIN_EXTERNAL_CUSTOM_PREFIX="arm-thingino-linux-uclibcgnueabihf"
+
+BR2_TARGET_GENERIC_HOSTNAME="thingino-$(SOC_MODEL)"
+BR2_TARGET_GENERIC_ISSUE="Welcome to Thingino firmware"
+BR2_ROOTFS_MERGED_USR=y
+# BR2_TARGET_GENERIC_REMOUNT_ROOTFS_RW is not set
+BR2_TARGET_GENERIC_PASSWD_SHA512=y
+BR2_TARGET_GENERIC_ROOT_PASSWD="root"
+BR2_SYSTEM_DEFAULT_PATH="/bin:/sbin:/usr/bin:/usr/sbin"
+# BR2_TARGET_TZ_INFO is not set
+# board/hisilicon/post-build.sh runs after scripts/rootfs_script.sh and puts the
+# vendor overlay's fw_env.config back (the OEM U-Boot env is not Thingino's).
+BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_THINGINO_PATH)/overlay $(BR2_EXTERNAL_THINGINO_PATH)/board/hisilicon/overlay"
+BR2_ROOTFS_POST_BUILD_SCRIPT="$(BR2_EXTERNAL_THINGINO_PATH)/scripts/rootfs_script.sh $(BR2_EXTERNAL_THINGINO_PATH)/board/hisilicon/post-build.sh"
+
+# The kernel comes from kernels/hisilicon.mk (KERNEL_SITE and KERNEL_HASH);
+# Makefile.targets swaps the git download for the pinned commit's archive. A
+# plain zImage plus the in-tree dtb: post-image.sh packs them into a FIT.
+BR2_LINUX_KERNEL=y
+BR2_LINUX_KERNEL_CUSTOM_GIT=y
+BR2_LINUX_KERNEL_CUSTOM_REPO_URL="$(KERNEL_SITE)"
+BR2_LINUX_KERNEL_CUSTOM_REPO_VERSION="$(KERNEL_HASH)"
+BR2_LINUX_KERNEL_USE_CUSTOM_CONFIG=y
+BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE="$(BR2_EXTERNAL_THINGINO_PATH)/board/hisilicon/$(SOC_FAMILY)/kernel/$(KERNEL_VERSION)/$(SOC_FAMILY).generic.config"
+BR2_LINUX_KERNEL_PATCH="$(BR2_EXTERNAL_THINGINO_PATH)/package/all-patches/linux/$(KERNEL_VERSION) $(BR2_EXTERNAL_THINGINO_PATH)/package/all-patches/linux/$(KERNEL_VERSION)/$(SOC_FAMILY)"
+BR2_LINUX_KERNEL_ZIMAGE=y
+BR2_LINUX_KERNEL_DTS_SUPPORT=y
+BR2_LINUX_KERNEL_INTREE_DTS_NAME="hi3516cv610-demb"
+# BR2_LINUX_KERNEL_INSTALL_TARGET is not set
+
+BR2_PACKAGE_HOST_BUILDSCOPE=y
+BR2_PACKAGE_HOST_MTD=y
+BR2_PACKAGE_HOST_UBOOT_TOOLS=y
+BR2_PACKAGE_BUSYBOX_CONFIG="$(BR2_EXTERNAL_THINGINO_PATH)/package/busybox/busybox.config"
+# BR2_PACKAGE_COREUTILS is not set
+BR2_PACKAGE_OVERRIDE_FILE="$(BR2_EXTERNAL_THINGINO_PATH)/package/thingino-overrides.mk"
+BR2_PACKAGE_MDNSD=y
+BR2_PACKAGE_MDNSD_HTTP_SERVICE=y
+BR2_PACKAGE_MDNSD_MQUERY=y
+# BR2_PACKAGE_MDNSD_SSH_SERVICE is not set
+
+# The application layer as core-sigmastar.fragment: thingino-ethernet ships
+# eth0's files on every board. Left out on purpose:
+#   BR2_PACKAGE_THINGINO_GPIO  - Ingenic GPIO register access
+#   BR2_PACKAGE_THINGINO_SYSUPGRADE  - its layouts need a Thingino partition table
+#   BR2_PACKAGE_THINGINO_VPN_WIREGUARD  - no WireGuard in the family kernel
+#   BR2_PACKAGE_THINGINO_KOPT_IPV6  - the family kernel config has IPv6 off
+#   BR2_TARGET_UBOOT, BR2_PACKAGE_THINGINO_UBOOT_*  - the OEM U-Boot is kept
+BR2_PACKAGE_THINGINO_AGENT=y
+BR2_PACKAGE_THINGINO_DIAG=y
+BR2_PACKAGE_THINGINO_ETHERNET=y
+BR2_PACKAGE_THINGINO_HA=y
+BR2_PACKAGE_THINGINO_SYSTEM=y
+BR2_PACKAGE_THINGINO_MOSQUITTO_20X=y
+# BR2_PACKAGE_THINGINO_MOSQUITTO_212 is not set
+# BR2_PACKAGE_MOSQUITTO_BROKER is not set
+# BR2_PACKAGE_MOSQUITTO_APPS is not set
+
+# Flashed per partition against the OEM partition table: no full-chip image and
+# no CPIO initramfs.
+BR2_TARGET_ROOTFS_SQUASHFS=y
+BR2_TARGET_ROOTFS_SQUASHFS_BS_256K=y
+BR2_TARGET_ROOTFS_SQUASHFS4_XZ=y
+BR2_TARGET_ROOTFS_SQUASHFS_EXTREME_COMP=y
+# BR2_TARGET_ROOTFS_TAR is not set

@@ -67,7 +67,10 @@ distclean: clean-nfs-debug
 # assemble final images
 pack: $(FIRMWARE_BIN_FULL)
 	@$(TEAL) "$@"
-ifeq ($(SOC_VENDOR),novatek)
+ifeq ($(SOC_VENDOR),hisilicon)
+	@$(ORANGE) "Camera: $(CAMERA)"
+	@echo "Images: $(OUTPUT_DIR)/images (see board/hisilicon/post-image.sh output)"
+else ifeq ($(SOC_VENDOR),novatek)
 	@$(SCRIPTS_DIR)/generate_release_artifacts.sh "$(OUTPUT_DIR)"
 	@$(ORANGE) "Camera: $(CAMERA)"
 	@echo "Image: $(FIRMWARE_BIN_FULL)"

@@ -1,0 +1,19 @@
+config BR2_PACKAGE_HISILICON_SDK
+	bool "hisilicon-sdk"
+	depends on BR2_SOC_VENDOR_HISILICON
+	depends on BR2_LINUX_KERNEL
+	help
+	  The kernel side of the HiSilicon vendor stack for the Hi3516CV6xx
+	  family: OpenIPC's openhisilicon modules (open_*.ko: OSAL, MMZ, base,
+	  sys, VI, ISP, VENC and the rest), the open_pm_stub module that
+	  replaces open_pm, the sensor libraries built from source, and
+	  the S70hisilicon-mpp script that loads them.
+
+	  open_pm hard-freezes the Ruision HQ-X06 (it sets the core voltage
+	  through an SVB PWM this board does not wire the same way). The
+	  stub registers only the PM module id that MPI sys init insists on.
+
+	  The modules are built against the 5.10.221 kernel of
+	  kernels/hisilicon.mk: insmod checks vermagic and a mismatch is fatal.
+
+	  https://github.com/openipc/openhisilicon

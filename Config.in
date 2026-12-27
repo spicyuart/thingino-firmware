@@ -73,6 +73,7 @@ menuconfig BR2_THINGINO_SYSTEM_PACKAGES
 	select BR2_THINGINO_SYSTEM_PACKAGES_INGENIC if BR2_SOC_VENDOR_INGENIC
 	select BR2_THINGINO_SYSTEM_PACKAGES_SIGMASTAR if BR2_SOC_VENDOR_SIGMASTAR
 	select BR2_THINGINO_SYSTEM_PACKAGES_NOVATEK if BR2_SOC_VENDOR_NOVATEK
+	select BR2_THINGINO_SYSTEM_PACKAGES_HISILICON if BR2_SOC_VENDOR_HISILICON
 	select BR2_PACKAGE_THINGINO_CORE
 	select BR2_PACKAGE_THINGINO_JCT
 	select BR2_PACKAGE_THINGINO_KOPT
@@ -113,6 +114,7 @@ config BR2_THINGINO_LIBSTDCPP
 	  that use C++ shared libraries (e.g. libsrt).
 	  Most devices do not need this.
 
+source "$BR2_EXTERNAL_THINGINO_PATH/package/hisilicon-sdk/Config.in"
 source "$BR2_EXTERNAL_THINGINO_PATH/package/ingenic-diag-tools/Config.in"
 source "$BR2_EXTERNAL_THINGINO_PATH/package/ingenic-lib/Config.in"
 source "$BR2_EXTERNAL_THINGINO_PATH/package/ingenic-musl/Config.in"
@@ -177,6 +179,7 @@ source "$BR2_EXTERNAL_THINGINO_PATH/package/thingino-system/Config.in"
 source "$BR2_EXTERNAL_THINGINO_PATH/package/thingino-system/Config.ingenic.in"
 source "$BR2_EXTERNAL_THINGINO_PATH/package/thingino-system/Config.sigmastar.in"
 source "$BR2_EXTERNAL_THINGINO_PATH/package/thingino-system/Config.novatek.in"
+source "$BR2_EXTERNAL_THINGINO_PATH/package/thingino-system/Config.hisilicon.in"
 source "$BR2_EXTERNAL_THINGINO_PATH/package/thingino-sysupgrade/Config.in"
 source "$BR2_EXTERNAL_THINGINO_PATH/package/thingino-uboot/Config.in"
 source "$BR2_EXTERNAL_THINGINO_PATH/package/thingino-ubus/Config.in"
