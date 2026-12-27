@@ -29,6 +29,9 @@ set -eu
 BINARIES_DIR="${1:?usage: post-image.sh <images dir>}"
 HOST_DIR="${HOST_DIR:?}"
 MKIMAGE="$HOST_DIR/bin/mkimage"
+# Buildroot's host mkimage has no dtc path built in: it runs $DTC.
+DTC="${DTC:-$HOST_DIR/bin/dtc}"
+export DTC
 
 MTD2_SIZE=$((0xDA0000))
 FIT_OFF=$((0x9EE000))
