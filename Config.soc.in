@@ -7,7 +7,7 @@ menu "SOC Configuration"
 # names no model, a toolchain one for instance, is an Ingenic build.
 config BR2_SOC_VENDOR_INGENIC
 	bool
-	default y if !BR2_SOC_VENDOR_SIGMASTAR && !BR2_SOC_VENDOR_NOVATEK
+	default y if !BR2_SOC_VENDOR_SIGMASTAR && !BR2_SOC_VENDOR_NOVATEK && !BR2_SOC_VENDOR_HISILICON
 
 config BR2_SOC_VENDOR_SIGMASTAR
 	bool
@@ -16,6 +16,10 @@ config BR2_SOC_VENDOR_SIGMASTAR
 config BR2_SOC_VENDOR_NOVATEK
 	bool
 	default y if BR2_NOVATEK_SOC_MODEL != ""
+
+config BR2_SOC_VENDOR_HISILICON
+	bool
+	default y if BR2_HISILICON_SOC_MODEL != ""
 
 config BR2_INGENIC_SOC_MODEL
 	string "Ingenic SoC model"
@@ -58,6 +62,17 @@ config BR2_NOVATEK_SOC_MODEL
 
 	  Note: Model name is case-insensitive.
 
+config BR2_HISILICON_SOC_MODEL
+	string "HiSilicon SoC model"
+	default ""
+	help
+	  Enter the HiSilicon SoC model name for your device (e.g., hi3516cv610).
+	  This value is used to automatically derive the SoC family.
+
+	  Supported models: hi3516cv610
+
+	  Note: Model name is case-insensitive.
+
 config BR2_SIGMASTAR_SENSOR_SOURCE
 	bool "Build sensor drivers from source"
 	depends on BR2_SOC_VENDOR_SIGMASTAR
@@ -87,6 +102,7 @@ config BR2_SOC_FAMILY
 	default "infinity6e" if BR2_SIGMASTAR_SOC_MODEL = "ssc30kq"
 	default "infinity6c" if BR2_SIGMASTAR_SOC_MODEL = "ssc377" || BR2_SIGMASTAR_SOC_MODEL = "ssc377d" || BR2_SIGMASTAR_SOC_MODEL = "ssc377de" || BR2_SIGMASTAR_SOC_MODEL = "ssc377qe" || BR2_SIGMASTAR_SOC_MODEL = "ssc378de" || BR2_SIGMASTAR_SOC_MODEL = "ssc378qe"
 	default "na51055" if BR2_NOVATEK_SOC_MODEL = "nt98529"
+	default "hi3516cv6xx" if BR2_HISILICON_SOC_MODEL = "hi3516cv610"
 
 config BR2_SOC_RAM_MB
 	int "RAM size in MB"
