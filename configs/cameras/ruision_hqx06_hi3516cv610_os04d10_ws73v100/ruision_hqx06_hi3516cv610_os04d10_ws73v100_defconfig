@@ -1,0 +1,15 @@
+# NAME: Ruision HQ-X06 (Hi3516CV610, OS04D10, WS73V100)
+# FRAG: soc-hi3516cv6xx core-hisilicon
+BR2_HISILICON_SOC_MODEL="hi3516cv610"
+BR2_PACKAGE_THINGINO_STREAMER_NONE=y
+BR2_PACKAGE_WIFI=y
+BR2_PACKAGE_WIFI_WS73V100=y
+BR2_PACKAGE_WIFI_WS73V100_USB=y
+BR2_SENSOR_1_NAME="os04d10"
+# The OEM U-Boot keeps the flash layout:
+# sfc:256K(uboot),64K(env),13952K(rootfs),2M(rootfs_data),64K(devinfo)
+# The squashfs sits at flash 0x50000 and the FIT kernel at mtd2+0x9EE000.
+FLASH_SIZE_MB=16
+# Keep the proven kernel config as it is: these two would add options to it.
+# BR2_PACKAGE_THINGINO_KOPT_COMPACTION is not set
+# BR2_PACKAGE_THINGINO_KOPT_LEDS is not set
