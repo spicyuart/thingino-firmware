@@ -1,0 +1,5 @@
+# HiSilicon's half of BR2_THINGINO_SYSTEM_PACKAGES. The board needs the vendor
+# kernel modules whatever the streamer, so they are not left to a streamer HAL.
+config BR2_THINGINO_SYSTEM_PACKAGES_HISILICON
+	bool
+	select BR2_PACKAGE_HISILICON_SDK

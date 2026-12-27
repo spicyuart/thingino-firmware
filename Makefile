@@ -380,6 +380,11 @@ else ifeq ($(SOC_VENDOR),novatek)
 # No Novatek image has a JFFS2 partition; the shared rules still want a value.
 KERNEL_CONFIG_FILE := $(BR2_EXTERNAL)/board/novatek/$(SOC_FAMILY)/kernel/$(KERNEL_VERSION)/$(SOC_FAMILY).generic.config
 JFFS2_ERASE_BLOCK := 65536
+else ifeq ($(SOC_VENDOR),hisilicon)
+# The OEM flash is erased in 64 KiB blocks and carries a vendor jffs2 data
+# partition that this build does not write.
+KERNEL_CONFIG_FILE := $(BR2_EXTERNAL)/board/hisilicon/$(SOC_FAMILY)/kernel/$(KERNEL_VERSION)/$(SOC_FAMILY).generic.config
+JFFS2_ERASE_BLOCK := 65536
 else
 KERNEL_CONFIG_FILE := $(BR2_EXTERNAL)/board/ingenic/$(SOC_ARCH)/kernel/$(KERNEL_VERSION)/$(SOC_FAMILY).generic.config
 # Mainline's spi-nor erases 64 KiB blocks unless the kernel config turns its
@@ -437,6 +442,11 @@ ROOTFS_MTD_NUM := 4
 
 UB_ENV_BIN := $(OUTPUT_DIR)/images/u-boot-env.bin
 KERNEL_BIN := $(OUTPUT_DIR)/images/uImage
+ifeq ($(SOC_VENDOR),hisilicon)
+# A plain zImage: the FIT that board/hisilicon/post-image.sh builds carries it
+# next to the dtb, and an appended dtb would make the kernel ignore U-Boot's.
+KERNEL_BIN := $(OUTPUT_DIR)/images/zImage
+endif
 ROOTFS_BIN := $(OUTPUT_DIR)/images/rootfs.squashfs
 DATA_BIN := $(OUTPUT_DIR)/images/data.jffs2
 

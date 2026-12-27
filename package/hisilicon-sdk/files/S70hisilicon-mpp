@@ -1,0 +1,76 @@
+#!/bin/sh
+#
+# Load the HiSilicon MPP kernel modules (openhisilicon open_*.ko) for the sensor
+# in /etc/hisilicon-mpp.conf. The order and arguments are the ones proven on the
+# Ruision HQ-X06 (Hi3516CV610, OS04D10): all modules load, one at a time.
+#
+# Two rules, both learned on that board:
+#   - open_pm_stub, never open_pm: the vendor module sets the core voltage
+#     through an SVB PWM and hard-freezes the SoC. MPI sys init needs a module
+#     registered under the PM id, which is all the stub does.
+#   - the modules are never unloaded: rmmod with MPP pools still held froze
+#     the board. "stop" does nothing, and "restart" is a reboot.
+#
+# No streamer uses these yet (see the package help); loading them proves the
+# stack and leaves /dev/{sys,vi,vpss,venc,isp_dev,ot_mipi_rx,mmz_userdev} in place.
+
+SENSOR=os04d10
+BOARD=dmeb_qfn
+# shellcheck source=/dev/null
+[ -r /etc/hisilicon-mpp.conf ] && . /etc/hisilicon-mpp.conf
+
+KREL=$(uname -r)
+MODDIR=/lib/modules/$KREL/hisilicon
+
+# The kernel (hisi_mem) lays out DRAM itself and publishes the MMZ zone it
+# keeps; use it so the zone never overlaps the kernel. The fallback is the zone
+# measured on the HQ-X06 with 64 MiB of DRAM.
+HM=/sys/module/hisi_mem/parameters
+ALLOC=$(cat $HM/allocator 2>/dev/null)
+MMZ=$(cat $HM/mmz 2>/dev/null)
+[ -n "$ALLOC" ] || ALLOC=ot
+[ -n "$MMZ" ] || MMZ=anonymous,0,0x42400000,28M
+
+load() {
+	logger -t hisilicon-mpp "modprobe $*"
+	modprobe "$@" || {
+		logger -t hisilicon-mpp "FAILED: modprobe $*"
+		echo "hisilicon-mpp: modprobe $* failed" >&2
+		return 1
+	}
+	sync
+}
+
+start() {
+	[ -d "$MODDIR" ] || {
+		echo "hisilicon-mpp: $MODDIR missing" >&2
+		return 1
+	}
+	[ -e /dev/sys ] && {
+		echo "hisilicon-mpp: already loaded"
+		return 0
+	}
+	load open_sys_config "sensors=sns0=$SENSOR,sns1=$SENSOR" "board=$BOARD" ir_auto=0 || return 1
+	load open_osal proc_show=1 || return 1
+	load open_mmz anony=1 "mmz_allocator=$ALLOC" "mmz=$MMZ" mem_process_isolation=0 || return 1
+	load open_base logmpp_show=1 || return 1
+	for m in open_vb open_vca; do load $m || return 1; done
+	load open_sys profile=0 || return 1
+	for m in open_rgn open_vpp open_vgs open_vpss open_vi open_isp open_chnl open_rc; do
+		load $m || return 1
+	done
+	load open_venc g_venc_max_chn_num=8 || return 1
+	for m in open_h264e open_h265e open_jpege open_pwm open_sensor_i2c open_mipi_rx; do
+		load $m || return 1
+	done
+	# The PM id MPI sys init insists on. open_pm itself freezes this board.
+	load open_pm_stub || return 1
+	echo "hisilicon-mpp: modules loaded for $SENSOR"
+}
+
+case "$1" in
+	start) start ;;
+	stop) echo "hisilicon-mpp: not unloading MPP modules (rmmod can freeze the board)" ;;
+	restart) echo "hisilicon-mpp: reboot to reload" ;;
+	*) echo "Usage: $0 start" >&2; exit 1 ;;
+esac
