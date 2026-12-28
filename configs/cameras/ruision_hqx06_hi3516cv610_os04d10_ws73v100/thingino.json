@@ -1,3 +1,6 @@
 {
-  "gpio": {}
+  "gpio": {},
+  "zram": {
+    "size_mb": 6
+  }
 }
