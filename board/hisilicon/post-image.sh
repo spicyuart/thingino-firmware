@@ -48,9 +48,16 @@ for f in zImage hi3516cv610-demb.dtb rootfs.squashfs; do
 done
 [ -x "$MKIMAGE" ] || fail "$MKIMAGE not found (host-uboot-tools)"
 
-# mkimage reads the ITS file's data from the directory it runs in.
+# The ITS file's /incbin/ paths are relative to the directory dtc runs in.
+# shortcut: this Buildroot's host mkimage is built with an empty
+# MKIMAGE_DTC, so `mkimage -f` runs " -I dts ..." and fails. dtc compiles the
+# ITS (what mkimage -f does first) and `mkimage -F` finishes the FIT (hashes,
+# timestamp). Go back to `mkimage -f kernel.its kernel.fit` once that is fixed.
+DTC="$HOST_DIR/bin/dtc"
+[ -x "$DTC" ] || fail "$DTC not found (host-dtc)"
 cp "${BR2_EXTERNAL_THINGINO_PATH:?}/board/hisilicon/kernel.its" kernel.its
-"$MKIMAGE" -f kernel.its kernel.fit >/dev/null
+"$DTC" -I dts -O dtb -p 500 -o kernel.fit kernel.its
+"$MKIMAGE" -F kernel.fit >/dev/null
 
 fit_size=$(wc -c <kernel.fit)
 sq_size=$(wc -c <rootfs.squashfs)
