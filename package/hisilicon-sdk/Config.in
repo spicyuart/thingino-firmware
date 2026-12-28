@@ -7,7 +7,7 @@ config BR2_PACKAGE_HISILICON_SDK
 	  family: OpenIPC's openhisilicon modules (open_*.ko: OSAL, MMZ, base,
 	  sys, VI, ISP, VENC and the rest), the open_pm_stub module that
 	  replaces open_pm, the sensor libraries built from source, and
-	  the S70hisilicon-mpp script that loads them.
+	  the S30hisilicon-mpp script that loads them.
 
 	  open_pm hard-freezes the Ruision HQ-X06 (it sets the core voltage
 	  through an SVB PWM this board does not wire the same way). The

@@ -1,0 +1,15 @@
+config BR2_PACKAGE_HISILICON_MPP_LIBS
+	bool "hisilicon-mpp-libs"
+	depends on BR2_SOC_VENDOR_HISILICON
+	depends on BR2_TOOLCHAIN_USES_MUSL
+	help
+	  The Hi3516CV6xx userspace MPP libraries (libss_mpi, the ISP, AE
+	  and AWB libraries and the ISP algorithm libraries), prebuilt by
+	  HiSilicon and taken from OpenIPC's firmware tree. They are
+	  closed, musl (DT_NEEDED libc.so) and soft-float ELF files, so
+	  they load only on a musl softfp userland. A streamer reaches them
+	  with dlopen.
+
+comment "hisilicon-mpp-libs needs a musl toolchain"
+	depends on BR2_SOC_VENDOR_HISILICON
+	depends on !BR2_TOOLCHAIN_USES_MUSL
