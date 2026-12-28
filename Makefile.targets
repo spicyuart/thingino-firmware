@@ -380,9 +380,9 @@ else
 	# One toolchain per SoC arch for every kernel: XBurst1 carries 3.10
 	# headers, XBurst2 4.4 (headers older than the running kernel are safe).
 	@if [ "$(SOC_VENDOR)" = "hisilicon" ]; then \
-		echo "** add kernel headers: 4.9 (SOC: $(SOC_FAMILY))"; \
-		echo "BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_4_9=y" >>$(OUTPUT_DIR)/.config; \
-		echo "BR2_TOOLCHAIN_EXTERNAL_HEADERS_4_9=y" >>$(OUTPUT_DIR)/.config; \
+		echo "** add kernel headers: 5.10 (SOC: $(SOC_FAMILY))"; \
+		echo "BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_5_10=y" >>$(OUTPUT_DIR)/.config; \
+		echo "BR2_TOOLCHAIN_EXTERNAL_HEADERS_5_10=y" >>$(OUTPUT_DIR)/.config; \
 	elif [ "$(SOC_ARCH)" = "xburst2" ]; then \
 		echo "** add kernel headers: 4.4 (SOC: $(SOC_FAMILY))"; \
 		echo "BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_4_4=y" >>$(OUTPUT_DIR)/.config; \
