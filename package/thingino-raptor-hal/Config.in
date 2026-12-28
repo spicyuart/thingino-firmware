@@ -2,6 +2,7 @@ config BR2_PACKAGE_THINGINO_RAPTOR_HAL
 	bool
 	select BR2_PACKAGE_THINGINO_RAPTOR_HAL_INGENIC if BR2_SOC_VENDOR_INGENIC
 	select BR2_PACKAGE_THINGINO_RAPTOR_HAL_NOVATEK if BR2_SOC_VENDOR_NOVATEK
+	select BR2_PACKAGE_THINGINO_RAPTOR_HAL_HISILICON if BR2_SOC_VENDOR_HISILICON
 
 # One backend symbol per vendor. A new vendor costs one select above and one
 # block here, not a guard on every library line.
@@ -23,3 +24,10 @@ config BR2_PACKAGE_THINGINO_RAPTOR_HAL_INGENIC
 config BR2_PACKAGE_THINGINO_RAPTOR_HAL_NOVATEK
 	bool
 	select BR2_PACKAGE_NOVATEK_SDK
+
+config BR2_PACKAGE_THINGINO_RAPTOR_HAL_HISILICON
+	bool
+	# The MPP libraries are musl; the HAL dlopens them, so it has to run on musl.
+	depends on BR2_TOOLCHAIN_USES_MUSL
+	select BR2_PACKAGE_HISILICON_SDK
+	select BR2_PACKAGE_HISILICON_MPP_LIBS

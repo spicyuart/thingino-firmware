@@ -1,12 +1,12 @@
-THINGINO_RAPTOR_VERSION = 7b6ce6cce0c0217b2f82a5f5686a5daa08fba99a
-THINGINO_RAPTOR_SITE = https://github.com/gtxaspec/raptor
+THINGINO_RAPTOR_VERSION = 5e80e5442817b1f495b84b1ab5d0f3c25d79e1b5
+THINGINO_RAPTOR_SITE = https://github.com/spicyuart/raptor
 THINGINO_RAPTOR_SITE_METHOD = git
 
 THINGINO_RAPTOR_LICENSE = GPL-3.0
 THINGINO_RAPTOR_LICENSE_FILES = COPYING
 
 THINGINO_RAPTOR_DEPENDENCIES += compy libschrift
-ifneq ($(BR2_SOC_VENDOR_NOVATEK),y)
+ifeq ($(BR2_SOC_VENDOR_INGENIC),y)
 THINGINO_RAPTOR_DEPENDENCIES += ingenic-lib
 endif
 THINGINO_RAPTOR_DEPENDENCIES += thingino-raptor-hal thingino-raptor-ipc thingino-raptor-common
@@ -24,7 +24,9 @@ ifeq ($(BR2_PACKAGE_LIBAUDIOPROCESS_NEO),y)
 THINGINO_RAPTOR_DEPENDENCIES += libaudioprocess-neo
 endif
 
-ifneq ($(BR2_SOC_VENDOR_NOVATEK),y)
+# Ingenic's libraries and libc shims. Novatek's come through thingino-raptor-hal;
+# the HiSilicon backend dlopens the MPP libraries and links none.
+ifeq ($(BR2_SOC_VENDOR_INGENIC),y)
 ifeq ($(BR2_TOOLCHAIN_USES_MUSL),y)
 THINGINO_RAPTOR_DEPENDENCIES += ingenic-musl
 endif
@@ -136,9 +138,13 @@ ifeq ($(BR2_PACKAGE_THINGINO_RAPTOR_RFS),y)
 THINGINO_RAPTOR_TARGETS += rfs
 endif
 
-# The Novatek HAL backend has no IR-cut or IVS yet.
+# The Novatek HAL backend has no IR-cut or IVS yet. The HiSilicon one has a
+# software motion detector (rmd works), but no IR-cut.
 ifeq ($(BR2_SOC_VENDOR_NOVATEK),y)
 THINGINO_RAPTOR_TARGETS := $(filter-out ric rmd rwc,$(THINGINO_RAPTOR_TARGETS))
+endif
+ifeq ($(BR2_SOC_VENDOR_HISILICON),y)
+THINGINO_RAPTOR_TARGETS := $(filter-out ric rwc,$(THINGINO_RAPTOR_TARGETS))
 endif
 
 # Libraries are pre-built by their own packages and installed to staging.
