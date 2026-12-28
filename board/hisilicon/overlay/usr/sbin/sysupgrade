@@ -1,0 +1,162 @@
+#!/bin/sh
+#
+# sysupgrade for the HiSilicon OEM flash layout (Thingino's own sysupgrade needs
+# a Thingino partition table and is off for this vendor).
+#
+#   sysupgrade [-n] [-y] [-t] <stageB_rootfs.bin> [kernel.fit]   rootfs and/or kernel
+#   sysupgrade [-n] [-y] [-t] <kernel.fit>                       kernel only
+#
+# Each file must be listed in a SHA256SUMS file in its directory (post-image.sh
+# writes one); the hash is checked before anything is written, so a damaged copy
+# never reaches flash. -n: do not reboot after a verified write. -y: no prompt.
+# -t: dry run. Every check and the stage 2 start from tmpfs run, flash is only
+# read, and the writes are printed instead of done. Raptor keeps running.
+#
+# Flash map (OEM U-Boot, never changed by this script):
+#   0x000000-0x050000  U-Boot and env       never written
+#   0x050000-0xDF0000  mtd2 "rootfs"
+#     0x050000         squashfs (stageB), at most 0x9ED988 bytes
+#     0xA30000-0xC60000  stageA: the FIT is at 0xA3E000; U-Boot reads 0x220000 bytes there
+#   0xDF0000-0xFF0000  mtd3, the overlay    never written (settings stay)
+#   0xFF0000-         devinfo               never written
+#
+# The running rootfs is the squashfs being replaced. So the files go to tmpfs,
+# stage 2 runs from a tmpfs copy of busybox and its libc (the dynamic loader is
+# started by hand), and the machine reboots right after the verified write.
+# shortcut: other processes can still page in from the old squashfs while it is
+# rewritten; they are stopped (raptor) or die with the reboot. Upgrade to
+# SIGSTOP-ing everything when that proves to matter.
+# If a write cannot be verified the script does NOT reboot: see the way back
+# in thingino/hardening.md (U-Boot over serial, `sf` write of stageB).
+set -u
+
+SQ_MAX=$((0x9ED988))
+FIT_MAX=$((0x220000))
+WIN_OFF=$((0x9E0000))	# stageA window start inside mtd2 (flash 0xA30000)
+WIN_LEN=$((0x230000))
+FIT_AT=$((0xE000))	# FIT inside the window (flash 0xA3E000)
+REBOOT=1
+ASK=1
+DRY=0
+SUP=/tmp/sup
+
+die() { echo "sysupgrade: $*" >&2; exit 1; }
+
+if [ "${1:-}" = "--stage2" ]; then
+	shift
+	B="$SUP/busybox"
+	SQ=$1 SQSUM=$2 FIT=$3 FITSUM=$4 REBOOT=$5 DRY=$6
+	echo "stage 2: $($B readlink /proc/$$/exe) (pid $$), rootfs=${SQ:-none} kernel=${FIT:-none}"
+	if [ "$DRY" = 1 ]; then
+		[ -z "$SQ" ] || echo "dry run: would flashcp $SQ /dev/mtd2 ($($B wc -c <"$SQ") bytes at flash 0x50000), then read back and compare with $SQSUM"
+		if [ -n "$FIT" ]; then
+			$B dd if=/dev/mtd2 of=$SUP/win.bin bs=65536 skip=$((WIN_OFF / 65536)) count=$((WIN_LEN / 65536)) 2>/dev/null || fail "cannot read stageA window"
+			$B dd if="$FIT" of=$SUP/win.bin bs=1 seek=$FIT_AT conv=notrunc 2>/dev/null || fail "cannot splice FIT"
+			echo "dry run: would write $SUP/win.bin ($($B wc -c <$SUP/win.bin) bytes, sha256 $($B sha256sum $SUP/win.bin | $B cut -c1-16)...) to flash 0xA30000"
+		fi
+		echo "dry run: nothing written"
+		exit 0
+	fi
+	fail() { echo "sysupgrade: $* - NOT rebooting, flash may be inconsistent" >&2; echo "recover: U-Boot over serial, see hardening.md" >&2; exit 2; }
+	if [ -n "$SQ" ]; then
+		LEN=$($B wc -c <"$SQ")
+		BLKS=$(((LEN + 65535) / 65536))
+		n=1
+		while [ $n -le 3 ]; do
+			$B flashcp "$SQ" /dev/mtd2 &&
+				[ "$($B dd if=/dev/mtd2 bs=65536 count=$BLKS 2>/dev/null | $B head -c "$LEN" | $B sha256sum | $B cut -d' ' -f1)" = "$SQSUM" ] &&
+				{ echo "rootfs write $n verified ($LEN bytes at flash 0x50000)"; break; }
+			echo "rootfs write $n failed"
+			n=$((n + 1))
+		done
+		[ $n -le 3 ] || fail "rootfs write not verified"
+	fi
+	if [ -n "$FIT" ]; then
+		# read-modify-write of the stageA window, after the rootfs, so the bytes around the FIT are current
+		$B dd if=/dev/mtd2 of=$SUP/win.bin bs=65536 skip=$((WIN_OFF / 65536)) count=$((WIN_LEN / 65536)) 2>/dev/null || fail "cannot read stageA window"
+		$B dd if="$FIT" of=$SUP/win.bin bs=1 seek=$FIT_AT conv=notrunc 2>/dev/null || fail "cannot splice FIT"
+		WSUM=$($B sha256sum $SUP/win.bin | $B cut -d' ' -f1)
+		n=1
+		while [ $n -le 3 ]; do
+			$B dd if=$SUP/win.bin of=/dev/mtdblock2 bs=65536 seek=$((WIN_OFF / 65536)) 2>/dev/null && $B sync &&
+				[ "$($B dd if=/dev/mtd2 bs=65536 skip=$((WIN_OFF / 65536)) count=$((WIN_LEN / 65536)) 2>/dev/null | $B sha256sum | $B cut -d' ' -f1)" = "$WSUM" ] &&
+				{ echo "kernel write $n verified (FIT at flash 0xA3E000)"; break; }
+			echo "kernel write $n failed"
+			n=$((n + 1))
+		done
+		[ $n -le 3 ] || fail "kernel write not verified"
+	fi
+	$B sync
+	if [ "$REBOOT" = 1 ]; then
+		echo "rebooting"
+		$B sleep 1
+		$B reboot -f
+	else
+		echo "done, not rebooting (-n)"
+	fi
+	exit 0
+fi
+
+while [ $# -gt 0 ]; do
+	case "$1" in
+	-n) REBOOT=0 ;;
+	-y) ASK=0 ;;
+	-t) DRY=1 ASK=0 REBOOT=0 ;;
+	-*) die "unknown option $1" ;;
+	*) break ;;
+	esac
+	shift
+done
+SQ="" FIT=""
+for f in "$@"; do
+	[ -f "$f" ] || die "$f: no such file"
+	case "$(hexdump -n 4 -e '4/1 "%02x"' "$f")" in
+	68737173) [ -z "$SQ" ] || die "two rootfs images given"; SQ=$f ;;
+	d00dfeed) [ -z "$FIT" ] || die "two kernel images given"; FIT=$f ;;
+	*) die "$f is neither a squashfs (hsqs) nor a FIT (d00dfeed)" ;;
+	esac
+done
+[ -n "$SQ$FIT" ] || die "usage: sysupgrade [-n] [-y] [-t] <stageB_rootfs.bin> [kernel.fit]"
+
+grep -q '^mtd2: 00da0000 00010000 "rootfs"' /proc/mtd || die "mtd2 is not the 13952K OEM rootfs: wrong board or layout"
+
+SQSUM="" FITSUM=""
+want() { # file -> sha256 from the SHA256SUMS next to it
+	d=$(dirname "$1"); b=$(basename "$1")
+	[ -f "$d/SHA256SUMS" ] || die "$d/SHA256SUMS missing: no checksum to check $b against"
+	h=$(grep "  $b\$" "$d/SHA256SUMS" | head -n1 | cut -d' ' -f1)
+	[ -n "$h" ] || die "$b is not listed in $d/SHA256SUMS"
+	[ "$(sha256sum "$1" | cut -d' ' -f1)" = "$h" ] || die "$b does not match its SHA256SUMS entry"
+	echo "$h"
+}
+if [ -n "$SQ" ]; then
+	SQSUM=$(want "$SQ") || exit 1
+	[ "$(wc -c <"$SQ")" -le "$SQ_MAX" ] || die "rootfs is over $SQ_MAX bytes"
+	[ $(($(wc -c <"$SQ") % 65536)) -eq 0 ] || echo "note: rootfs is not padded to 64K (stageB_rootfs.bin is); fine, the last block is erased whole"
+fi
+if [ -n "$FIT" ]; then
+	FITSUM=$(want "$FIT") || exit 1
+	[ "$(wc -c <"$FIT")" -le "$FIT_MAX" ] || die "kernel.fit is over $FIT_MAX bytes: U-Boot reads only that much"
+fi
+
+# Files outside /tmp are copied there (stage 2 must not read the old rootfs).
+# On this 64 MB camera that RAM is short: stop raptor before uploading.
+NEED=0
+for f in $SQ $FIT; do case "$f" in /tmp/*) ;; *) NEED=$((NEED + $(wc -c <"$f") / 1024)) ;; esac; done
+AVAIL=$(awk '/^MemAvailable/ {print $2}' /proc/meminfo)
+[ "$NEED" -lt "$AVAIL" ] || die "copying the images to /tmp needs ${NEED} KiB, ${AVAIL} KiB available: stop raptor (/etc/init.d/S31raptor stop) or put the files in /tmp"
+echo "files in place and checked: rootfs=${SQ:-none} kernel=${FIT:-none}"
+if [ "$ASK" = 1 ]; then
+	printf 'Write flash and reboot=%s? [y/N] ' "$REBOOT"
+	read -r a; [ "$a" = y ] || die "cancelled"
+fi
+
+# stage 2 needs its own copies; the originals may already be in /tmp
+rm -rf "$SUP"; mkdir -p "$SUP/lib" || die "cannot make $SUP"
+[ "$DRY" = 1 ] || { [ -x /etc/init.d/S31raptor ] && /etc/init.d/S31raptor stop >/dev/null 2>&1; }
+cp /bin/busybox "$SUP/busybox" && cp /lib/libc.so "$SUP/lib/libc.so" || die "cannot copy busybox"
+cp "$0" "$SUP/s2.sh" || die "cannot copy script"
+[ -z "$SQ" ] || { case "$SQ" in /tmp/*) ;; *) cp "$SQ" "$SUP/rootfs.bin" && SQ="$SUP/rootfs.bin" ;; esac; }
+[ -z "$FIT" ] || { case "$FIT" in /tmp/*) ;; *) cp "$FIT" "$SUP/kernel.fit" && FIT="$SUP/kernel.fit" ;; esac; }
+sync
+exec "$SUP/lib/libc.so" --library-path "$SUP/lib" "$SUP/busybox" sh "$SUP/s2.sh" --stage2 "$SQ" "$SQSUM" "$FIT" "$FITSUM" "$REBOOT" "$DRY"
