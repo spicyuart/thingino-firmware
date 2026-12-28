@@ -2086,6 +2086,21 @@ config RAPTOR_MOTION_RECORD_POST_SEC
 	string "record_post_sec (default 30)"
 	default ""
 
+choice
+	prompt "overlay (motion box on the sub stream, default true)"
+	default RAPTOR_MOTION_OVERLAY_DEFAULT
+
+config RAPTOR_MOTION_OVERLAY_DEFAULT
+	bool "default"
+
+config RAPTOR_MOTION_OVERLAY_TRUE
+	bool "true"
+
+config RAPTOR_MOTION_OVERLAY_FALSE
+	bool "false"
+
+endchoice
+
 config RAPTOR_MOTION_GPIO_PIN
 	string "gpio_pin (-1=disabled, default -1)"
 	default ""

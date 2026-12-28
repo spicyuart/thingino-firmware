@@ -306,6 +306,7 @@ str motion poll_interval_ms RAPTOR_MOTION_POLL_INTERVAL_MS
 str motion skip_frames RAPTOR_MOTION_SKIP_FRAMES
 bool motion record RAPTOR_MOTION_RECORD
 str motion record_post_sec RAPTOR_MOTION_RECORD_POST_SEC
+bool motion overlay RAPTOR_MOTION_OVERLAY
 str motion gpio_pin RAPTOR_MOTION_GPIO_PIN
 str motion det_distance RAPTOR_MOTION_DET_DISTANCE
 bool motion motion_trigger RAPTOR_MOTION_TRIGGER
