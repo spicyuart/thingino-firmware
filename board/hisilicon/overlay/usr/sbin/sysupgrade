@@ -44,7 +44,9 @@ die() { echo "sysupgrade: $*" >&2; exit 1; }
 
 if [ "${1:-}" = "--stage2" ]; then
 	shift
-	B="$SUP/busybox"
+	# every applet runs through the tmpfs copy of the loader: busybox's own
+	# PT_INTERP is /lib/ld-musl-arm.so.1, on the squashfs being rewritten
+	B="$SUP/lib/libc.so --library-path $SUP/lib $SUP/busybox"
 	SQ=$1 SQSUM=$2 FIT=$3 FITSUM=$4 REBOOT=$5 DRY=$6
 	echo "stage 2: $($B readlink /proc/$$/exe) (pid $$), rootfs=${SQ:-none} kernel=${FIT:-none}"
 	if [ "$DRY" = 1 ]; then
