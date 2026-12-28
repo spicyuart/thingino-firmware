@@ -1,0 +1,6 @@
+# The HQ-X06 has the SoC's Ethernet MAC but no jack. Without a link the boot
+# waited 15 s in udhcpc on eth0 before it got to wlan0. ifup now skips eth0
+# with no carrier; ifplugd brings it up if a cable ever shows a link.
+auto eth0
+iface eth0 inet dhcp
+	pre-up ip link set eth0 up; sleep 1; [ "$(cat /sys/class/net/eth0/carrier 2>/dev/null)" = 1 ]
