@@ -45,12 +45,15 @@ endef
 
 HISILICON_SDK_KMOD = $(TARGET_DIR)/lib/modules/$(HISILICON_SDK_KREL)/hisilicon
 
+# open_pm.ko is not installed at all: loading it freezes the HQ-X06, and a
+# module that is not there cannot be loaded by mistake (modprobe, an alias).
 # --strip-unneeded keeps every symbol a relocation or __ksymtab needs; the rest
 # is dead weight on a NOR part.
 define HISILICON_SDK_INSTALL_TARGET_CMDS
 	$(INSTALL) -m 755 -d $(HISILICON_SDK_KMOD)
 	for ko in $(@D)/kernel/open_*.ko $(@D)/pm_stub/open_pm_stub.ko; do \
 		[ -f $${ko} ] || continue; \
+		[ "$${ko##*/}" = open_pm.ko ] && continue; \
 		$(TARGET_STRIP) --strip-unneeded --remove-section=.comment --remove-section=.note $${ko}; \
 		$(INSTALL) -m 644 -t $(HISILICON_SDK_KMOD) $${ko} || exit 1; \
 	done
@@ -72,6 +75,7 @@ $(eval $(kernel-module))
 define HISILICON_SDK_FINALIZE_MODULES
 	$(if $(BR2_PER_PACKAGE_DIRECTORIES),rsync -a $(PER_PACKAGE_DIR)/hisilicon-sdk/target/lib/modules/ $(TARGET_DIR)/lib/modules/)
 	rm -rf $(TARGET_DIR)/lib/modules/*/extra/open_*.ko
+	rm -f $(TARGET_DIR)/lib/modules/*/hisilicon/open_pm.ko
 	$(LINUX_RUN_DEPMOD)
 endef
 HISILICON_SDK_TARGET_FINALIZE_HOOKS += HISILICON_SDK_FINALIZE_MODULES
