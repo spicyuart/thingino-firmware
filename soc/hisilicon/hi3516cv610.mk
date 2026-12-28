@@ -2,9 +2,12 @@
 # every board; the filter limits it to this family's models.
 ifneq ($(filter $(SOC_MODEL),hi3516cv610),)
 
-# ARMv7 Cortex-A7, hard float. The toolchain is the CI one for this CPU,
-# toolchain_cortex_a7_uclibc_gcc16, found by TOOLCHAIN_SOC_TAG.
+# ARMv7 Cortex-A7, softfp. The toolchain is the CI one for this family,
+# toolchain_cortex_a7_softfp_musl_gcc16, found by TOOLCHAIN_SOC_TAG. SOC_ARCH
+# stays cortex_a7; the tag carries the float ABI, so it does not collide with
+# the hard-float uClibc cortex_a7 toolchain.
 SOC_ARCH   := cortex_a7
+SOC_TOOLCHAIN_TAG := cortex_a7_softfp
 SOC_FAMILY := hi3516cv6xx
 SOC_RAM_MB := 64
 

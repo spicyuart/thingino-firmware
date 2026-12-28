@@ -1,0 +1,47 @@
+# Toolchain producer for ARMv7 cortex-a7, NEON-VFPv4, SOFTFP float ABI, musl:
+# the HiSilicon Hi3516CV6xx parts. The vendor MPP libraries (libss_mpi*,
+# libot_mpi_isp, libsns_*) are musl builds with ELF flags 0x5000200 (soft-float
+# AAPCS) and NEEDED libc.so, so a hard-float uClibc toolchain cannot link or
+# load them. softfp keeps the soft-float calling convention that ABI needs and
+# still uses VFPv4/NEON inside functions.
+#
+# This is a BUILDROOT defconfig, not a thingino camera defconfig, built the
+# same way as toolchain_cortex_a7_uclibc_gcc16_defconfig. The file name has to
+# read <SOC tag>_<libc>_gcc16 where the tag is SOC_TOOLCHAIN_TAG (cortex_a7_softfp,
+# soc/hisilicon/hi3516cv610.mk): the firmware downloads
+# thingino-toolchain-<host>_cortex_a7_softfp_musl_gcc16-linux-arm.tar.gz.
+BR2_arm=y
+BR2_cortex_a7=y
+# EABI (not EABIHF): Buildroot then derives BR2_GCC_TARGET_FLOAT_ABI="softfp".
+BR2_ARM_EABI=y
+BR2_ARM_FPU_NEON_VFPV4=y
+BR2_ARM_INSTRUCTIONS_THUMB2=y
+
+BR2_OPTIMIZE_S=y
+
+BR2_GLOBAL_PATCH_DIR="$(BR2_EXTERNAL_THINGINO_PATH)/package/all-patches"
+
+BR2_TOOLCHAIN_BUILDROOT_VENDOR="thingino"
+BR2_TOOLCHAIN_BUILDROOT_MUSL=y
+
+# Marks this a toolchain build; see the cortex_a7 uClibc producer for why both
+# lines are needed.
+BR2_THINGINO_DEV_PACKAGES=y
+BR2_THINGINO_TOOLCHAIN_BUILD=y
+
+# The vendor and so the SoC family come from the model symbol, as in the
+# SigmaStar producer. The toolchain does not depend on which model is named.
+BR2_HISILICON_SOC_MODEL="hi3516cv610"
+
+# 5.10 kernel headers: the camera runs OpenIPC's 5.10.221. Buildroot's 5.10
+# entry is 5.10.274, same series and a later stable release, and headers only
+# need to be no newer than the running kernel's ABI within a series. The camera
+# defconfigs that consume this toolchain declare BR2_TOOLCHAIN_EXTERNAL_HEADERS_5_10.
+BR2_KERNEL_HEADERS_5_10=y
+
+BR2_BINUTILS_VERSION_2_45_X=y
+BR2_GCC_VERSION_16_X=y
+BR2_TOOLCHAIN_BUILDROOT_CXX=y
+
+BR2_CCACHE=y
+BR2_CCACHE_USE_BASEDIR=y

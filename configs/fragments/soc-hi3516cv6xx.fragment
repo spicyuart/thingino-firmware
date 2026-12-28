@@ -1,7 +1,9 @@
-# ARMv7-A Cortex-A7 with NEON-VFPv4 and hard float, as the SigmaStar parts: the
-# thingino cortex_a7 uClibc-ng toolchain is the one this family uses, and the
-# vendor MPP blobs are ARMv7 builds.
+# ARMv7-A Cortex-A7 with NEON-VFPv4 and the softfp float ABI: the vendor MPP
+# blobs are musl, soft-float-AAPCS (ELF flags 0x5000200) ARMv7 builds, so this
+# family uses the thingino cortex_a7 softfp musl toolchain (BR2_ARM_EABI gives
+# BR2_GCC_TARGET_FLOAT_ABI="softfp").
 BR2_arm=y
 BR2_cortex_a7=y
+BR2_ARM_EABI=y
 BR2_ARM_FPU_NEON_VFPV4=y
 BR2_ARM_INSTRUCTIONS_THUMB2=y

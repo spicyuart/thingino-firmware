@@ -317,7 +317,7 @@ endif
 endif
 endif
 
-TOOLCHAIN_SOC_TAG := $(SOC_ARCH)
+TOOLCHAIN_SOC_TAG := $(or $(SOC_TOOLCHAIN_TAG),$(SOC_ARCH))
 export TOOLCHAIN_SOC_TAG
 
 $(info OUTPUT_DIR: $(OUTPUT_DIR))
