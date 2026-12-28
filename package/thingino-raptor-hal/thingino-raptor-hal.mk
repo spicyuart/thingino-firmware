@@ -1,7 +1,11 @@
-THINGINO_RAPTOR_HAL_VERSION = d066b9c10a41db8a0dfbfb056af06b87d5ede467
-THINGINO_RAPTOR_HAL_SITE = https://github.com/gtxaspec/raptor-hal
+THINGINO_RAPTOR_HAL_VERSION = 49da761de6d6abb9568ad50d3a6db9ebeb4e7be3
+THINGINO_RAPTOR_HAL_SITE = https://github.com/spicyuart/raptor-hal
 THINGINO_RAPTOR_HAL_SITE_METHOD = git
+# The submodules are Ingenic and SigmaStar header trees (hundreds of MB).
+# The HiSilicon backend takes its headers from hisilicon-sdk, so skip them.
+ifneq ($(BR2_SOC_VENDOR_HISILICON),y)
 THINGINO_RAPTOR_HAL_GIT_SUBMODULES = YES
+endif
 THINGINO_RAPTOR_HAL_INSTALL_STAGING = YES
 THINGINO_RAPTOR_HAL_INSTALL_TARGET = NO
 
@@ -14,6 +18,13 @@ endif
 ifeq ($(BR2_SOC_VENDOR_NOVATEK),y)
 THINGINO_RAPTOR_HAL_DEPENDENCIES = novatek-lib
 THINGINO_RAPTOR_HAL_MAKE_OPTS += HDAL_INCLUDE=$(STAGING_DIR)/usr/include/hdal
+endif
+
+ifeq ($(BR2_SOC_VENDOR_HISILICON),y)
+# The MPI headers come from the openhisilicon tree hisilicon-sdk unpacks; the
+# libraries are dlopen'ed on the target (hisilicon-mpp-libs).
+THINGINO_RAPTOR_HAL_DEPENDENCIES = hisilicon-sdk
+THINGINO_RAPTOR_HAL_MAKE_OPTS += HISILICON_SDK=$(HISILICON_SDK_DIR)
 endif
 
 THINGINO_RAPTOR_HAL_PLATFORM = $(shell echo $(SOC_FAMILY) | tr a-z A-Z)
