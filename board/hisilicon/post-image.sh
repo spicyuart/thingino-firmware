@@ -49,15 +49,20 @@ done
 [ -x "$MKIMAGE" ] || fail "$MKIMAGE not found (host-uboot-tools)"
 
 # The ITS file's /incbin/ paths are relative to the directory dtc runs in.
-# shortcut: this Buildroot's host mkimage is built with an empty
-# MKIMAGE_DTC, so `mkimage -f` runs " -I dts ..." and fails. dtc compiles the
-# ITS (what mkimage -f does first) and `mkimage -F` finishes the FIT (hashes,
-# timestamp). Go back to `mkimage -f kernel.its kernel.fit` once that is fixed.
+# shortcut: this Buildroot's host mkimage is built with an empty MKIMAGE_DTC,
+# so `mkimage -f` runs " -I dts ..." and fails. dtc compiles the ITS itself,
+# which is the first half of mkimage -f. The ITS has no hash nodes, so the
+# only thing mkimage would add is the root timestamp: it goes into the ITS copy
+# here, and mkimage -l checks the result. Go back to
+# `mkimage -f kernel.its kernel.fit` once the host mkimage is fixed.
 DTC="$HOST_DIR/bin/dtc"
 [ -x "$DTC" ] || fail "$DTC not found (host-dtc)"
-cp "${BR2_EXTERNAL_THINGINO_PATH:?}/board/hisilicon/kernel.its" kernel.its
+ts=${SOURCE_DATE_EPOCH:-$(date +%s)}
+sed "s|^\t#address-cells = <1>;|\ttimestamp = <$ts>;\n\t#address-cells = <1>;|" \
+	"${BR2_EXTERNAL_THINGINO_PATH:?}/board/hisilicon/kernel.its" >kernel.its
+grep -q "timestamp = <$ts>;" kernel.its || fail "could not stamp kernel.its"
 "$DTC" -I dts -O dtb -p 500 -o kernel.fit kernel.its
-"$MKIMAGE" -F kernel.fit >/dev/null
+"$MKIMAGE" -l kernel.fit
 
 fit_size=$(wc -c <kernel.fit)
 sq_size=$(wc -c <rootfs.squashfs)
