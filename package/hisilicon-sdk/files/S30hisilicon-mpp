@@ -11,8 +11,8 @@
 #   - the modules are never unloaded: rmmod with MPP pools still held froze
 #     the board. "stop" does nothing, and "restart" is a reboot.
 #
-# No streamer uses these yet (see the package help); loading them proves the
-# stack and leaves /dev/{sys,vi,vpss,venc,isp_dev,ot_mipi_rx,mmz_userdev} in place.
+# raptor's HiSilicon HAL uses them (video, OSD, JPEG, audio). They leave
+# /dev/{sys,vi,vpss,venc,isp_dev,ot_mipi_rx,mmz_userdev,aio,ai,ao,acodec} in place.
 
 SENSOR=os04d10
 BOARD=dmeb_qfn
@@ -65,6 +65,9 @@ start() {
 	done
 	# The PM id MPI sys init insists on. open_pm itself freezes this board.
 	load open_pm_stub || return 1
+	# Audio through the inner codec. These four load cleanly on the HQ-X06;
+	# open_aenc and open_adec are left out (the HAL encodes in userspace).
+	for m in open_aio open_ai open_ao open_acodec; do load $m || return 1; done
 	echo "hisilicon-mpp: modules loaded for $SENSOR"
 }
 

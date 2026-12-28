@@ -115,6 +115,7 @@ config BR2_THINGINO_LIBSTDCPP
 	  Most devices do not need this.
 
 source "$BR2_EXTERNAL_THINGINO_PATH/package/hisilicon-sdk/Config.in"
+source "$BR2_EXTERNAL_THINGINO_PATH/package/hisilicon-mpp-libs/Config.in"
 source "$BR2_EXTERNAL_THINGINO_PATH/package/ingenic-diag-tools/Config.in"
 source "$BR2_EXTERNAL_THINGINO_PATH/package/ingenic-lib/Config.in"
 source "$BR2_EXTERNAL_THINGINO_PATH/package/ingenic-musl/Config.in"

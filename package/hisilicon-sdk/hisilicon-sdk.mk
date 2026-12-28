@@ -61,8 +61,8 @@ define HISILICON_SDK_INSTALL_TARGET_CMDS
 	for so in $$(find $(@D)/libraries/sensor/$(SOC_FAMILY) -name 'libsns_*.so'); do \
 		$(INSTALL) -m 644 -t $(TARGET_DIR)/usr/lib/sensors $${so} || exit 1; \
 	done
-	$(INSTALL) -D -m 0755 $(HISILICON_SDK_PKGDIR)/files/S70hisilicon-mpp \
-		$(TARGET_DIR)/etc/init.d/S70hisilicon-mpp
+	$(INSTALL) -D -m 0755 $(HISILICON_SDK_PKGDIR)/files/S30hisilicon-mpp \
+		$(TARGET_DIR)/etc/init.d/S30hisilicon-mpp
 	printf 'SENSOR=%s\nBOARD=dmeb_qfn\n' "$(SENSOR_1_MODEL)" \
 		>$(TARGET_DIR)/etc/hisilicon-mpp.conf
 endef
