@@ -60,6 +60,7 @@ if [ "${1:-}" = "--stage2" ]; then
 		exit 0
 	fi
 	fail() { echo "sysupgrade: $* - NOT rebooting, flash may be inconsistent" >&2; echo "recover: U-Boot over serial, see hardening.md" >&2; exit 2; }
+	write_rootfs() {
 	if [ -n "$SQ" ]; then
 		LEN=$($B wc -c <"$SQ")
 		BLKS=$(((LEN + 65535) / 65536))
@@ -73,8 +74,10 @@ if [ "${1:-}" = "--stage2" ]; then
 		done
 		[ $n -le 3 ] || fail "rootfs write not verified"
 	fi
+	}
+	write_kernel() {
 	if [ -n "$FIT" ]; then
-		# read-modify-write of the stageA window, after the rootfs, so the bytes around the FIT are current
+		# read-modify-write of the stageA window, so the bytes around the FIT are kept
 		$B dd if=/dev/mtd2 of=$SUP/win.bin bs=65536 skip=$((WIN_OFF / 65536)) count=$((WIN_LEN / 65536)) 2>/dev/null || fail "cannot read stageA window"
 		$B dd if="$FIT" of=$SUP/win.bin bs=1 seek=$FIT_AT conv=notrunc 2>/dev/null || fail "cannot splice FIT"
 		WSUM=$($B sha256sum $SUP/win.bin | $B cut -d' ' -f1)
@@ -87,6 +90,17 @@ if [ "${1:-}" = "--stage2" ]; then
 			n=$((n + 1))
 		done
 		[ $n -le 3 ] || fail "kernel write not verified"
+	fi
+	}
+	# Every second after the rootfs is rewritten, running processes can page in
+	# changed squashfs blocks and crash (2026-12-29: the camera most likely reset this way during
+	# the kernel write, leaving half a FIT). So write the kernel
+	# first and the rootfs last, then reboot at once. If the rootfs reaches into
+	# the stageA window its last erase block would hit the FIT: keep the old order.
+	if [ -n "$SQ" ] && [ $($B wc -c <"$SQ") -gt $WIN_OFF ]; then
+		write_rootfs; write_kernel
+	else
+		write_kernel; write_rootfs
 	fi
 	$B sync
 	if [ "$REBOOT" = 1 ]; then
