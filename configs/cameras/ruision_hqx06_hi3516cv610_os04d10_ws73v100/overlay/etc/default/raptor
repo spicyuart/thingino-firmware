@@ -1,0 +1,3 @@
+# S31raptor reboots instead of starting with less free RAM than this (kB).
+# With raptor stopped this camera has about 12000 kB available.
+RAPTOR_MIN_AVAIL_KB=8000
