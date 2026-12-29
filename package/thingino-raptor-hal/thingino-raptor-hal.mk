@@ -1,4 +1,4 @@
-THINGINO_RAPTOR_HAL_VERSION = f359982bcce055177649a266b872133333026b94
+THINGINO_RAPTOR_HAL_VERSION = 76e5184515745111b384165c1471cb7e950b1acd
 THINGINO_RAPTOR_HAL_SITE = https://github.com/spicyuart/raptor-hal
 THINGINO_RAPTOR_HAL_SITE_METHOD = git
 # The submodules are Ingenic and SigmaStar header trees (hundreds of MB).
